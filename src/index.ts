@@ -1,34 +1,38 @@
-import { getSandbox } from '@cloudflare/sandbox';
+import { getSandbox } from "@cloudflare/sandbox";
 
-export { Sandbox } from '@cloudflare/sandbox';
+export { Sandbox } from "@cloudflare/sandbox";
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
-    // Get or create a sandbox instance
-    const sandbox = getSandbox(env.Sandbox, 'my-sandbox');
+    const sandbox = getSandbox(env.Sandbox, "my-sandbox");
 
-    // Execute Python code
-    if (url.pathname === '/run') {
-      const result = await sandbox.exec('python3 -c "print(2 + 2)"');
-      return Response.json({
-        output: result.stdout,
-        error: result.stderr,
-        exitCode: result.exitCode,
-        success: result.success
-      });
+    if (url.pathname === "/run") {
+      const result = await sandbox.runCode(
+        `
+async function main() {
+  console.log("Starting code execution...");
+
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+
+  console.log("Code execution complete.");
+
+  return {
+    key: "value",
+  };
+}
+
+main();
+
+        `,
+        {
+          language: "javascript",
+        }
+      );
+      return Response.json(result);
     }
 
-    // Work with files
-    if (url.pathname === '/file') {
-      await sandbox.writeFile('/workspace/hello.txt', 'Hello, Sandbox!');
-      const file = await sandbox.readFile('/workspace/hello.txt');
-      return Response.json({
-        content: file.content
-      });
-    }
-
-    return new Response('Try /run or /file');
-  }
+    return new Response("Try /run ");
+  },
 };
