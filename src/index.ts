@@ -9,28 +9,18 @@ export default {
     const sandbox = getSandbox(env.Sandbox, "my-sandbox");
 
     if (url.pathname === "/run") {
-      const result = await sandbox.runCode(
-        `
-async function main() {
-  console.log("Starting code execution...");
-
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-
-  console.log("Code execution complete.");
-
-  return {
-    key: "value",
-  };
-}
-
-main();
-
-        `,
-        {
+      const results = [];
+      for (let i = 0; i < 20; i++) {
+        const context = await sandbox.createCodeContext({
           language: "javascript",
-        }
-      );
-      return Response.json(result);
+        });
+
+        const result = await sandbox.runCode("const value = 2;", { context });
+        results.push(result);
+        sandbox.deleteCodeContext(context.id);
+      }
+
+      return Response.json(results);
     }
 
     return new Response("Try /run ");
